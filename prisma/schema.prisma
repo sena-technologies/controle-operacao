@@ -1,0 +1,136 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Modelos Principais
+
+model Technician {
+  id        String     @id @default(cuid())
+  name      String
+  email     String     @unique
+  phone     String
+  cpf       String     @unique
+  document  String?
+  
+  // Relacionamentos
+  installations Installation[]
+  commissions    Commission[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("technicians")
+}
+
+model Client {
+  id      String     @id @default(cuid())
+  name    String
+  email   String?
+  phone   String?
+  address String?
+  neighborhood String?
+  
+  // Relacionamentos
+  installations Installation[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("clients")
+}
+
+enum ServiceType {
+  NEW_ACCESS
+  NEW_ACCESS_MESH
+  NEW_ACCESS_TV
+  NEW_ACCESS_MESH_TV
+  ADDRESS_CHANGE
+  DROP_CHANGE
+}
+
+enum InstallationStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  RESCHEDULED
+}
+
+model Installation {
+  id        String     @id @default(cuid())
+  protocol  String     @unique
+  
+  // Relacionamentos
+  technicianId String
+  technician   Technician @relation(fields: [technicianId], references: [id], onDelete: Cascade)
+  
+  clientId String
+  client   Client @relation(fields: [clientId], references: [id], onDelete: Cascade)
+  
+  // Dados da Instalação
+  serviceType    ServiceType
+  status         InstallationStatus @default(PENDING)
+  neighborhood   String
+  address        String?
+  description    String?
+  
+  // Financeiro
+  estimatedValue Decimal @default(0) @db.Decimal(10, 2)
+  actualValue    Decimal? @db.Decimal(10, 2)
+  
+  // Datas
+  scheduledDate DateTime?
+  completedAt   DateTime?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("installations")
+  @@index([technicianId])
+  @@index([clientId])
+  @@index([status])
+}
+
+model Commission {
+  id            String  @id @default(cuid())
+  
+  // Relacionamentos
+  technicianId String
+  technician   Technician @relation(fields: [technicianId], references: [id], onDelete: Cascade)
+  
+  // Dados
+  amount        Decimal @db.Decimal(10, 2)
+  description   String?
+  
+  // Datas
+  referenceDate DateTime
+  paidAt        DateTime?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("commissions")
+  @@index([technicianId])
+  @@index([referenceDate])
+}
+
+model User {
+  id        String     @id @default(cuid())
+  email     String     @unique
+  password  String
+  name      String?
+  role      String     @default("user") // user, admin
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("users")
+}
